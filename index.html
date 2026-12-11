@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#eef5ff" />
+  <title>PlainTodo // Command Deck</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+              <polyline points="8.5 12.5 11 15 16 9.5"></polyline>
+            </svg>
+          </span>
+          <div>
+            <h1 class="brand-title">PlainTodo</h1>
+            <p class="header-date" id="headerDate"></p>
+          </div>
+        </div>
+        <div class="header-status">
+          <span class="status-pill" id="rolloverCountdownPill" title="Automatic nightly rollover runs at 10:00 PM local time">
+            <span class="status-dot"></span>
+            <span id="rolloverCountdownText">10pm rollover</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Plain-English Quick Add -->
+      <section class="composer-card" aria-label="Add task">
+        <form id="taskForm" class="composer-form" autocomplete="off">
+          <div class="input-row">
+            <input
+              id="taskInput"
+              class="task-input"
+              type="text"
+              placeholder='Try: "call CA Friday 4pm, high"'
+              aria-label="Add task in plain English"
+              enterkeyhint="done"
+            />
+            <button type="submit" class="add-btn" id="addBtn" aria-label="Add task">
+              <span>Queue</span>
+            </button>
+          </div>
+          <div class="parse-preview" id="parsePreview" aria-live="polite"></div>
+        </form>
+        <div class="syntax-hints" id="syntaxHints">
+          <span class="hint-label">Examples:</span>
+          <button type="button" class="hint-chip" data-example="call CA Friday 4pm, high">call CA Friday 4pm, high</button>
+          <button type="button" class="hint-chip" data-example="pay electricity bill tomorrow 10am, med">pay bill tomorrow 10am, med</button>
+          <button type="button" class="hint-chip" data-example="read chapter 4 tonight, low">read chapter 4 tonight, low</button>
+        </div>
+      </section>
+
+      <!-- Navigation Tabs -->
+      <nav class="tab-bar" role="tablist" aria-label="Task views">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="all">
+          All <span class="tab-count" id="countAll">0</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="today">
+          Today <span class="tab-count" id="countToday">0</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="upcoming">
+          Upcoming <span class="tab-count" id="countUpcoming">0</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="morning">
+          Morning Plan <span class="tab-count" id="countMorning">0</span>
+        </button>
+      </nav>
+
+      <!-- Task List View -->
+      <section id="taskListView" class="panel" aria-live="polite">
+        <div class="section-bar">
+          <span class="section-caption" id="listCaption">Sorted by deadline &amp; priority</span>
+          <button type="button" class="text-btn subtle-btn" id="quickRolloverLink">Run 10pm rollover</button>
+        </div>
+
+        <ul class="task-list" id="activeTaskList"></ul>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <p class="empty-title" id="emptyTitle">Nothing due here</p>
+          <p class="empty-sub" id="emptySub">Type a task above in plain English with a date, time, and priority.</p>
+        </div>
+
+        <div class="completed-section" id="completedSection" hidden>
+          <div class="completed-header">
+            <button type="button" class="completed-toggle" id="completedToggle" aria-expanded="false">
+              <span class="chevron" aria-hidden="true">▸</span>
+              <span>Completed (<span id="completedCount">0</span>)</span>
+            </button>
+            <button type="button" class="text-btn danger-text" id="clearCompletedBtn">Clear</button>
+          </div>
+          <ul class="task-list completed-list" id="completedTaskList" hidden></ul>
+        </div>
+      </section>
+
+      <!-- Morning Plan View -->
+      <section id="morningPlanView" class="panel" hidden aria-live="polite">
+        <!-- Rendered dynamically by app.js -->
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span class="footer-note">STORAGE // LOCAL DEVICE</span>
+      <div class="footer-actions">
+        <button type="button" class="text-btn" id="exportBtn">Export JSON</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="text-btn danger-text" id="resetBtn">Clear all</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Edit Task Modal -->
+  <div class="modal-backdrop" id="editModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+      <div class="modal-header">
+        <h2 id="editModalTitle">Edit Task</h2>
+        <button type="button" class="icon-btn" id="closeEditModal" aria-label="Close">✕</button>
+      </div>
+      <form id="editForm" class="modal-form">
+        <label class="field">
+          <span>Task</span>
+          <input type="text" id="editTitle" required />
+        </label>
+        <div class="field-row">
+          <label class="field">
+            <span>Date</span>
+            <input type="date" id="editDate" />
+          </label>
+          <label class="field">
+            <span>Time</span>
+            <input type="time" id="editTime" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Priority</span>
+          <select id="editPriority">
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="cancelEditBtn">Cancel</button>
+          <button type="submit" class="btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Schedule Modal / Mobile Sheet -->
+  <div class="modal-backdrop" id="scheduleModal" hidden>
+    <div class="modal-card sheet-card" role="dialog" aria-modal="true" aria-labelledby="scheduleModalTitle">
+      <div class="modal-header">
+        <div>
+          <span class="sheet-eyebrow">RESCHEDULE DEADLINE</span>
+          <h2 id="scheduleModalTitle">Set Date &amp; Time</h2>
+        </div>
+        <button type="button" class="icon-btn" id="closeScheduleModal" aria-label="Close">✕</button>
+      </div>
+      <p class="sheet-task-name" id="scheduleTaskName"></p>
+      <div class="quick-presets" id="schedulePresets">
+        <button type="button" class="preset-chip" data-preset="today">Today</button>
+        <button type="button" class="preset-chip" data-preset="tomorrow">Tomorrow</button>
+        <button type="button" class="preset-chip" data-preset="plus3">+3 Days</button>
+        <button type="button" class="preset-chip" data-preset="nextmon">Next Mon</button>
+        <button type="button" class="preset-chip is-clear" data-preset="clear">No Deadline</button>
+      </div>
+      <form id="scheduleForm" class="modal-form">
+        <div class="field-row">
+          <label class="field">
+            <span>Date</span>
+            <input type="date" id="scheduleDate" />
+          </label>
+          <label class="field">
+            <span>Time</span>
+            <input type="time" id="scheduleTime" />
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" id="cancelScheduleBtn">Cancel</button>
+          <button type="submit" class="btn-primary">Apply</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastMessage"></span>
+    <button type="button" class="toast-action" id="toastAction" hidden></button>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
